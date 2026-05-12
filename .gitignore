@@ -1,0 +1,101 @@
+# Build outputs
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+[Oo]ut/
+artifacts/
+TestResults/
+TestResult*/
+*.VisualState.xml
+BuildResult/
+
+# MSBuild / .NET
+*.user
+*.userosscache
+*.suo
+*.sln.docstates
+*.rsuser
+project.lock.json
+project.fragment.lock.json
+project.nuget.cache
+**/packages/*
+!**/packages/build/
+
+# Visual Studio / MSBuild caches
+.vs/
+[Dd]ebug/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]uild/
+*.ilk
+*.meta
+*.obj
+*.iobj
+*.ipdb
+*.pgc
+*.pgd
+*.rsp
+*.sbr
+*.tlb
+*.tli
+*.tlh
+*.tmp
+*.tmp_proj
+*_wpftmp.csproj
+*.cache
+
+# Benchmarks / coverage
+BenchmarkDotNet.Artifacts/
+coverage*
+*.coverage
+*.coveragexml
+
+# Rider / JetBrains
+.idea/
+*.sln.iml
+
+# Visual Studio Code (local workspace settings)
+.vscode/
+
+# Python (TensorFlow / export_yamnet tooling)
+__pycache__/
+*.py[cod]
+*$py.class
+.Python
+.venv/
+.venv*/
+venv/
+ENV/
+.env
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.eggs/
+dist/
+pip-log.txt
+
+# Local TF export pipeline output & hub cache (see scripts/export_yamnet.py)
+build/
+
+# OS junk
+.DS_Store
+.AppleDouble
+.LSOverride
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Editors / misc
+*.bak
+*~
+*.swp
+*.swo
+tags

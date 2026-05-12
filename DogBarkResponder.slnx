@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DogBarkResponder.Core/DogBarkResponder.Core.csproj" />
+    <Project Path="src/DogBarkResponder.Windows/DogBarkResponder.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DogBarkResponder.Tests/DogBarkResponder.Tests.csproj" />
+  </Folder>
+</Solution>
