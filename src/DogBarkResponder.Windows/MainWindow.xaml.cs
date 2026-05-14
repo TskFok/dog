@@ -22,8 +22,8 @@ public partial class MainWindow : Window
     private readonly object _bufferGate = new();
     private Forms.NotifyIcon? _notifyIcon;
     private AppSettings _settings = new();
-    private string _activeInputDeviceName = "Default input device";
-    private string _activeOutputDeviceName = "System default output";
+    private string _activeInputDeviceName = "默认输入设备";
+    private string _activeOutputDeviceName = "系统默认输出";
     private IAudioCapture? _capture;
     private IResponsePlayer? _player;
     private IBarkDetector? _detector;
@@ -50,7 +50,7 @@ public partial class MainWindow : Window
         RefreshInputDevices();
         RefreshOutputDevices();
         await LoadTriggerHistoryAsync();
-        SetStatus("Idle");
+        SetStatus("空闲");
     }
 
     private void ConfigureTrayIcon()
@@ -58,13 +58,13 @@ public partial class MainWindow : Window
         _notifyIcon = new Forms.NotifyIcon
         {
             Icon = System.Drawing.SystemIcons.Application,
-            Text = "Dog Bark Responder",
+            Text = "犬吠回应器",
             Visible = true,
             ContextMenuStrip = new Forms.ContextMenuStrip()
         };
 
-        _notifyIcon.ContextMenuStrip.Items.Add("Show", null, (_, _) => ShowFromTray());
-        _notifyIcon.ContextMenuStrip.Items.Add("Exit", null, async (_, _) =>
+        _notifyIcon.ContextMenuStrip.Items.Add("显示", null, (_, _) => ShowFromTray());
+        _notifyIcon.ContextMenuStrip.Items.Add("退出", null, async (_, _) =>
         {
             await StopListeningAsync();
             _notifyIcon.Visible = false;
@@ -109,8 +109,8 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            AddLog($"Start failed: {ex.Message}");
-            System.Windows.MessageBox.Show(this, ex.Message, "Start failed", MessageBoxButton.OK, MessageBoxImage.Error);
+            AddLog($"启动失败: {ex.Message}");
+            System.Windows.MessageBox.Show(this, ex.Message, "启动失败", MessageBoxButton.OK, MessageBoxImage.Error);
             await StopListeningAsync();
         }
     }
@@ -123,20 +123,20 @@ public partial class MainWindow : Window
         }
 
         ReadSettingsFromUi();
-        _activeInputDeviceName = GetSelectedDeviceName(InputDeviceComboBox, "Default input device");
-        _activeOutputDeviceName = GetSelectedDeviceName(OutputDeviceComboBox, "System default output");
+        _activeInputDeviceName = GetSelectedDeviceName(InputDeviceComboBox, "默认输入设备");
+        _activeOutputDeviceName = GetSelectedDeviceName(OutputDeviceComboBox, "系统默认输出");
         await _settingsStore.SaveAsync(_settings, CancellationToken.None);
 
         var modelPath = Path.Combine(AppContext.BaseDirectory, "models", "yamnet.onnx");
         var classMapPath = Path.Combine(AppContext.BaseDirectory, "models", "class_map.csv");
         if (!File.Exists(modelPath))
         {
-            throw new FileNotFoundException("Missing models/yamnet.onnx. Add a YAMNet-compatible ONNX model before listening.", modelPath);
+            throw new FileNotFoundException("缺少 models/yamnet.onnx。请先添加与 YAMNet 兼容的 ONNX 模型再开始监听。", modelPath);
         }
 
         if (!File.Exists(classMapPath))
         {
-            throw new FileNotFoundException("Missing models/class_map.csv.", classMapPath);
+            throw new FileNotFoundException("缺少 models/class_map.csv。", classMapPath);
         }
 
         _listeningCts = new CancellationTokenSource();
@@ -152,8 +152,8 @@ public partial class MainWindow : Window
 
         StartButton.IsEnabled = false;
         StopButton.IsEnabled = true;
-        SetStatus("Listening");
-        AddLog("Listening started.");
+        SetStatus("监听中");
+        AddLog("监听已开始。");
     }
 
     private async void StopButton_Click(object sender, RoutedEventArgs e)
@@ -207,8 +207,8 @@ public partial class MainWindow : Window
 
         StartButton.IsEnabled = true;
         StopButton.IsEnabled = false;
-        SetStatus("Idle");
-        AddLog("Listening stopped.");
+        SetStatus("空闲");
+        AddLog("监听已停止。");
     }
 
     private void Capture_FrameCaptured(object? sender, RawAudioFrame frame)
@@ -270,16 +270,16 @@ public partial class MainWindow : Window
 
             await Dispatcher.InvokeAsync(() =>
             {
-                var marker = decision.PlaybackTriggered ? "TRIGGER" : "SCAN";
-                AddLog($"{marker}: {decision.Detection.Label} {decision.Detection.Score:P0}");
+                var marker = decision.PlaybackTriggered ? "触发" : "扫描";
+                AddLog($"{marker}: {GetDetectionDisplayLabel(decision.Detection.Label)} {decision.Detection.Score:P0}");
                 if (decision.PlaybackTriggered)
                 {
-                    SetStatus("Response audio played");
+                    SetStatus("已播放回应音频");
                 }
 
                 if (triggerHistoryError is not null)
                 {
-                    AddLog($"Trigger history write failed: {triggerHistoryError.Message}");
+                    AddLog($"触发历史写入失败: {triggerHistoryError.Message}");
                 }
             });
         }
@@ -289,7 +289,7 @@ public partial class MainWindow : Window
     {
         var dialog = new Microsoft.Win32.OpenFileDialog
         {
-            Filter = "Audio files (*.wav;*.mp3)|*.wav;*.mp3|All files (*.*)|*.*",
+            Filter = "音频文件 (*.wav;*.mp3)|*.wav;*.mp3|所有文件 (*.*)|*.*",
             CheckFileExists = true
         };
 
@@ -323,7 +323,7 @@ public partial class MainWindow : Window
         var records = await _triggerHistoryStore.LoadRecentAsync(MaxLogItems, CancellationToken.None);
         foreach (var record in records.Reverse())
         {
-            AddLog($"TRIGGER: {record.Label} {record.Score:P0} via {record.OutputDeviceName}", record.TriggeredAt);
+            AddLog($"触发: {GetDetectionDisplayLabel(record.Label)} {record.Score:P0}，输出设备：{record.OutputDeviceName}", record.TriggeredAt);
         }
     }
 
@@ -358,13 +358,26 @@ public partial class MainWindow : Window
         StatusTextBlock.Text = status;
         if (_notifyIcon is not null)
         {
-            var trayText = $"Dog Bark Responder - {status}";
+            var trayText = $"犬吠回应器 - {status}";
             _notifyIcon.Text = trayText[..Math.Min(63, trayText.Length)];
         }
     }
 
     private static string GetSelectedDeviceName(System.Windows.Controls.Primitives.Selector selector, string fallback) =>
         selector.SelectedItem is AudioDeviceInfo device ? device.Name : fallback;
+
+    private static string GetDetectionDisplayLabel(string label) =>
+        label switch
+        {
+            "Dog" => "犬",
+            "Bark" => "犬吠",
+            "Yip" => "短促犬吠",
+            "Howl" => "嚎叫",
+            "Bow-wow" => "汪汪声",
+            "Growling" => "低吼",
+            "Whimper (dog)" => "呜咽（犬）",
+            _ => label
+        };
 
     private void AddLog(string message, DateTimeOffset? timestamp = null)
     {

@@ -47,7 +47,7 @@ public sealed class WaveResponsePlayer : IResponsePlayer
         {
             if (!File.Exists(_audioPath))
             {
-                throw new FileNotFoundException("Response audio file was not found.", _audioPath);
+                throw new FileNotFoundException("未找到回应音频文件。", _audioPath);
             }
 
             using var reader = new AudioFileReader(_audioPath);

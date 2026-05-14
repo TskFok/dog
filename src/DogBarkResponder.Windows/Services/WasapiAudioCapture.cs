@@ -27,14 +27,14 @@ public sealed class WasapiAudioCapture : IAudioCapture, IDisposable
         var defaultDeviceId = TryGetDefaultOutputDevice()?.ID;
         var devices = new List<AudioDeviceInfo>
         {
-            new(string.Empty, "System default output", IsDefault: true)
+            new(string.Empty, "系统默认输出", IsDefault: true)
         };
 
         devices.AddRange(_deviceEnumerator
             .EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active)
             .Select(device => new AudioDeviceInfo(
                 device.ID,
-                device.ID == defaultDeviceId ? $"{device.FriendlyName} (default)" : device.FriendlyName,
+                device.ID == defaultDeviceId ? $"{device.FriendlyName}（默认）" : device.FriendlyName,
                 device.ID == defaultDeviceId)));
 
         return devices;
@@ -110,7 +110,7 @@ public sealed class WasapiAudioCapture : IAudioCapture, IDisposable
         }
 
         return TryGetDefaultInputDevice()
-            ?? throw new InvalidOperationException("No active input device was found.");
+            ?? throw new InvalidOperationException("未找到可用的输入设备。");
     }
 
     private MMDevice? TryGetDefaultInputDevice()
