@@ -11,7 +11,8 @@
 - 使用 **WASAPI**（NAudio）采集麦克风，转换为单声道 16 kHz 浮点 PCM。
 - **ONNX Runtime** 推理（`DogBarkResponder.Core`），结合 `models/class_map.csv` 中的犬类相关标签打分。
 - 连续两次超过阈值才触发播放；播放与 **冷却**（约 5 秒）避免重复触发。
-- 系统托盘与桌面端可更换回应 **WAV/MP3**；默认资源见 `assets/`。
+- 系统托盘与桌面端可更换回应 **WAV/MP3**，并可选择输出设备；默认资源见 `assets/`。
+- 每次成功触发回应后写入本地历史记录，重启后仍可在最近活动中查看。
 
 ---
 
@@ -100,7 +101,9 @@ dotnet publish src/DogBarkResponder.Windows/DogBarkResponder.Windows.csproj -c R
 | 分析窗口 | 每 **500 ms** 对最近约 **1 秒** 音频做一次检测 |
 | 触发条件 | 连续 **两次** 超过阈值判定为犬吠相关 |
 | 抑制 | 播放回应音频期间暂停检测；触发后有约 **5 s** 冷却 |
+| 输出设备 | 可选择系统默认输出或指定播放设备；空配置表示跟随系统默认输出 |
 | 用户设置 | 保存路径：`%AppData%/DogBarkResponder/settings.json` |
+| 触发历史 | 成功播放回应后追加到 `%AppData%/DogBarkResponder/trigger-history.jsonl` |
 
 ---
 

@@ -30,24 +30,28 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <TextBlock Grid.Row="0" Grid.Column="0" Text="Input device" VerticalAlignment="Center" Margin="0,0,12,10" />
             <ComboBox x:Name="InputDeviceComboBox" Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,10" DisplayMemberPath="Name" SelectedValuePath="Id" />
 
-            <TextBlock Grid.Row="1" Grid.Column="0" Text="Response audio" VerticalAlignment="Center" Margin="0,0,12,10" />
-            <TextBox x:Name="ResponseAudioPathTextBox" Grid.Row="1" Grid.Column="1" Margin="0,0,10,10" />
-            <Button x:Name="BrowseButton" Grid.Row="1" Grid.Column="2" Content="Browse" Margin="0,0,0,10" Click="BrowseButton_Click" />
+            <TextBlock Grid.Row="1" Grid.Column="0" Text="Output device" VerticalAlignment="Center" Margin="0,0,12,10" />
+            <ComboBox x:Name="OutputDeviceComboBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,0,0,10" DisplayMemberPath="Name" SelectedValuePath="Id" />
 
-            <TextBlock Grid.Row="2" Grid.Column="0" Text="Threshold" VerticalAlignment="Center" Margin="0,0,12,10" />
-            <Slider x:Name="ThresholdSlider" Grid.Row="2" Grid.Column="1" Minimum="0.1" Maximum="0.95" TickFrequency="0.05" IsSnapToTickEnabled="True" Margin="0,0,10,10" ValueChanged="ThresholdSlider_ValueChanged" />
-            <TextBlock x:Name="ThresholdValueTextBlock" Grid.Row="2" Grid.Column="2" VerticalAlignment="Center" Margin="0,0,0,10" />
+            <TextBlock Grid.Row="2" Grid.Column="0" Text="Response audio" VerticalAlignment="Center" Margin="0,0,12,10" />
+            <TextBox x:Name="ResponseAudioPathTextBox" Grid.Row="2" Grid.Column="1" Margin="0,0,10,10" />
+            <Button x:Name="BrowseButton" Grid.Row="2" Grid.Column="2" Content="Browse" Margin="0,0,0,10" Click="BrowseButton_Click" />
 
-            <TextBlock Grid.Row="3" Grid.Column="0" Text="Status" VerticalAlignment="Center" Margin="0,0,12,0" />
-            <TextBlock x:Name="StatusTextBlock" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" />
+            <TextBlock Grid.Row="3" Grid.Column="0" Text="Threshold" VerticalAlignment="Center" Margin="0,0,12,10" />
+            <Slider x:Name="ThresholdSlider" Grid.Row="3" Grid.Column="1" Minimum="0.1" Maximum="0.95" TickFrequency="0.05" IsSnapToTickEnabled="True" Margin="0,0,10,10" ValueChanged="ThresholdSlider_ValueChanged" />
+            <TextBlock x:Name="ThresholdValueTextBlock" Grid.Row="3" Grid.Column="2" VerticalAlignment="Center" Margin="0,0,0,10" />
+
+            <TextBlock Grid.Row="4" Grid.Column="0" Text="Status" VerticalAlignment="Center" Margin="0,0,12,0" />
+            <TextBlock x:Name="StatusTextBlock" Grid.Row="4" Grid.Column="1" Grid.ColumnSpan="2" VerticalAlignment="Center" />
         </Grid>
 
-        <GroupBox Grid.Row="2" Header="Recent detections">
+        <GroupBox Grid.Row="2" Header="Recent activity">
             <ListBox x:Name="LogListBox" />
         </GroupBox>
 

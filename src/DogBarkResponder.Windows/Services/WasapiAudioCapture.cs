@@ -22,6 +22,24 @@ public sealed class WasapiAudioCapture : IAudioCapture, IDisposable
             .ToArray();
     }
 
+    public IReadOnlyList<AudioDeviceInfo> ListOutputDevices()
+    {
+        var defaultDeviceId = TryGetDefaultOutputDevice()?.ID;
+        var devices = new List<AudioDeviceInfo>
+        {
+            new(string.Empty, "System default output", IsDefault: true)
+        };
+
+        devices.AddRange(_deviceEnumerator
+            .EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active)
+            .Select(device => new AudioDeviceInfo(
+                device.ID,
+                device.ID == defaultDeviceId ? $"{device.FriendlyName} (default)" : device.FriendlyName,
+                device.ID == defaultDeviceId)));
+
+        return devices;
+    }
+
     public Task StartAsync(string? deviceId, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -100,6 +118,18 @@ public sealed class WasapiAudioCapture : IAudioCapture, IDisposable
         try
         {
             return _deviceEnumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private MMDevice? TryGetDefaultOutputDevice()
+    {
+        try
+        {
+            return _deviceEnumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
         }
         catch
         {

@@ -4,6 +4,7 @@ using System.Windows;
 using DogBarkResponder.Core.Audio;
 using DogBarkResponder.Core.Configuration;
 using DogBarkResponder.Core.Detection;
+using DogBarkResponder.Core.History;
 using DogBarkResponder.Core.Playback;
 using DogBarkResponder.Windows.Services;
 using Microsoft.Win32;
@@ -13,11 +14,16 @@ namespace DogBarkResponder.Windows;
 
 public partial class MainWindow : Window
 {
+    private const int MaxLogItems = 200;
+
     private readonly SettingsStore _settingsStore = new(SettingsStore.GetDefaultPath());
+    private readonly TriggerHistoryStore _triggerHistoryStore = new(TriggerHistoryStore.GetDefaultPath());
     private readonly AudioPreprocessor _preprocessor = new();
     private readonly object _bufferGate = new();
     private Forms.NotifyIcon? _notifyIcon;
     private AppSettings _settings = new();
+    private string _activeInputDeviceName = "Default input device";
+    private string _activeOutputDeviceName = "System default output";
     private IAudioCapture? _capture;
     private IResponsePlayer? _player;
     private IBarkDetector? _detector;
@@ -42,6 +48,8 @@ public partial class MainWindow : Window
         ThresholdSlider.Value = _settings.Detection.Threshold;
         ResponseAudioPathTextBox.Text = _settings.Audio.ResponseAudioPath;
         RefreshInputDevices();
+        RefreshOutputDevices();
+        await LoadTriggerHistoryAsync();
         SetStatus("Idle");
     }
 
@@ -78,6 +86,21 @@ public partial class MainWindow : Window
         InputDeviceComboBox.SelectedValue = selectedDevice?.Id;
     }
 
+    private void RefreshOutputDevices()
+    {
+        using var capture = new WasapiAudioCapture();
+        var devices = capture.ListOutputDevices();
+        OutputDeviceComboBox.ItemsSource = devices;
+
+        var selectedId = _settings.Audio.OutputDeviceId ?? string.Empty;
+        var selectedDevice = devices.FirstOrDefault(device => device.Id == selectedId)
+            ?? devices.FirstOrDefault(device => string.IsNullOrEmpty(device.Id))
+            ?? devices.FirstOrDefault(device => device.IsDefault)
+            ?? devices.FirstOrDefault();
+
+        OutputDeviceComboBox.SelectedValue = selectedDevice?.Id ?? string.Empty;
+    }
+
     private async void StartButton_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -100,6 +123,8 @@ public partial class MainWindow : Window
         }
 
         ReadSettingsFromUi();
+        _activeInputDeviceName = GetSelectedDeviceName(InputDeviceComboBox, "Default input device");
+        _activeOutputDeviceName = GetSelectedDeviceName(OutputDeviceComboBox, "System default output");
         await _settingsStore.SaveAsync(_settings, CancellationToken.None);
 
         var modelPath = Path.Combine(AppContext.BaseDirectory, "models", "yamnet.onnx");
@@ -222,6 +247,27 @@ public partial class MainWindow : Window
                 continue;
             }
 
+            Exception? triggerHistoryError = null;
+            if (decision.PlaybackTriggered)
+            {
+                var record = new TriggerHistoryRecord(
+                    TriggeredAt: decision.Detection.CapturedAt,
+                    Label: decision.Detection.Label,
+                    Score: decision.Detection.Score,
+                    ResponseAudioPath: _settings.Audio.ResponseAudioPath,
+                    InputDeviceName: _activeInputDeviceName,
+                    OutputDeviceName: _activeOutputDeviceName);
+
+                try
+                {
+                    await _triggerHistoryStore.AppendAsync(record, cancellationToken);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    triggerHistoryError = ex;
+                }
+            }
+
             await Dispatcher.InvokeAsync(() =>
             {
                 var marker = decision.PlaybackTriggered ? "TRIGGER" : "SCAN";
@@ -229,6 +275,11 @@ public partial class MainWindow : Window
                 if (decision.PlaybackTriggered)
                 {
                     SetStatus("Response audio played");
+                }
+
+                if (triggerHistoryError is not null)
+                {
+                    AddLog($"Trigger history write failed: {triggerHistoryError.Message}");
                 }
             });
         }
@@ -259,10 +310,21 @@ public partial class MainWindow : Window
     private void ReadSettingsFromUi()
     {
         _settings.Audio.InputDeviceId = InputDeviceComboBox.SelectedValue as string;
+        var outputDeviceId = OutputDeviceComboBox.SelectedValue as string;
+        _settings.Audio.OutputDeviceId = string.IsNullOrWhiteSpace(outputDeviceId) ? null : outputDeviceId;
         _settings.Audio.ResponseAudioPath = string.IsNullOrWhiteSpace(ResponseAudioPathTextBox.Text)
             ? "assets/response.wav"
             : ResponseAudioPathTextBox.Text.Trim();
         _settings.Detection.Threshold = (float)ThresholdSlider.Value;
+    }
+
+    private async Task LoadTriggerHistoryAsync()
+    {
+        var records = await _triggerHistoryStore.LoadRecentAsync(MaxLogItems, CancellationToken.None);
+        foreach (var record in records.Reverse())
+        {
+            AddLog($"TRIGGER: {record.Label} {record.Score:P0} via {record.OutputDeviceName}", record.TriggeredAt);
+        }
     }
 
     private void MainWindow_StateChanged(object? sender, EventArgs e)
@@ -301,12 +363,15 @@ public partial class MainWindow : Window
         }
     }
 
-    private void AddLog(string message)
+    private static string GetSelectedDeviceName(System.Windows.Controls.Primitives.Selector selector, string fallback) =>
+        selector.SelectedItem is AudioDeviceInfo device ? device.Name : fallback;
+
+    private void AddLog(string message, DateTimeOffset? timestamp = null)
     {
-        var line = $"{DateTime.Now:HH:mm:ss}  {message}";
+        var line = $"{(timestamp ?? DateTimeOffset.Now).ToLocalTime():yyyy-MM-dd HH:mm:ss}  {message}";
         LogListBox.Items.Insert(0, line);
 
-        while (LogListBox.Items.Count > 200)
+        while (LogListBox.Items.Count > MaxLogItems)
         {
             LogListBox.Items.RemoveAt(LogListBox.Items.Count - 1);
         }
